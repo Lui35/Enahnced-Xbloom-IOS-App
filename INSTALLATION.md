@@ -18,6 +18,33 @@ and come back for the second when you want sync and AI.
 For the new first-launch tour, native Apple sign-in setup, and single-recipe
 links, see [Onboarding, accounts, and recipe links](docs/onboarding-and-sharing.md).
 
+### Install or update through LiveContainer
+
+If you already use LiveContainer, open **Sources → +** and paste:
+
+```text
+https://github.com/Lui35/Enahnced-Xbloom-IOS-App/releases/download/livecontainer-source/apps.json
+```
+
+Expand **xBloom Native** and tap **Install** on xBloom. To get a newer build,
+refresh the source and install its current xBloom entry. Keep your existing
+xBloom app and data container when updating; do not delete them first.
+LiveContainer's [source guide](https://livecontainer.github.io/docs/guides/sources)
+describes source management.
+
+The feed always points to the newest successfully published build, including
+the repository's prereleases. It shows the app version and CI build number,
+so builds with the same app version can be distinguished. The Release workflow
+updates the feed after publishing the IPA; no source URL changes are needed.
+Each release's notes state whether sync and AI are configured.
+
+For a fork, replace `Lui35/Enahnced-Xbloom-IOS-App` with your repository name.
+The first successful Release workflow run creates the feed and its permanent
+`livecontainer-source` release. Leave that release in place so added sources
+continue to work.
+
+### Build with Xcode
+
 ### What you need
 
 | | |
