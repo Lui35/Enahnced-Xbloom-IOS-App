@@ -139,6 +139,9 @@ jobs:
 
           - **[Sideloadly](https://sideloadly.io)** or **[AltStore](https://altstore.io)** —
             point either at the \`.ipa\` and sign in with your Apple ID.
+          - **LiveContainer** — in Sources → +, add
+            https://github.com/${{ github.repository }}/releases/download/livecontainer-source/apps.json
+            to browse xBloom and get future builds from the same source.
           - Or build from source, which is the supported path:
             [INSTALLATION.md](https://github.com/${{ github.repository }}/blob/main/INSTALLATION.md).
 
@@ -155,3 +158,26 @@ jobs:
             --notes-file notes.md \
             --generate-notes \
             --prerelease
+
+      - name: Update the LiveContainer source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IPA_NAME: ${{ steps.package.outputs.name }}
+        run: |
+          TAG="v${RELEASE_VERSION}-build.${RELEASE_BUILD}"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
+          python3 scripts/livecontainer_source.py \
+            --ipa "$IPA_NAME" \
+            --release release.json \
+            --repository "$GITHUB_REPOSITORY" \
+            --output apps.json
+          cp XBloomApp/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png icon.png
+          # A fixed release asset URL works without pushing to protected main.
+          if ! gh release view livecontainer-source > /dev/null 2>&1; then
+            gh release create livecontainer-source \
+              --target "$GITHUB_SHA" \
+              --title "xBloom LiveContainer source" \
+              --notes "Add apps.json to LiveContainer's Sources tab. Updated automatically after each app release." \
+              --prerelease --latest=false
+          fi
+          gh release upload livecontainer-source apps.json icon.png --clobber

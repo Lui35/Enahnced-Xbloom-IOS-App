@@ -26,6 +26,13 @@ authenticated Edge Function, so no provider key is ever shipped in the app.
 
 **[Installation guide →](INSTALLATION.md)**
 
+Already using LiveContainer? In **Sources → +**, add this URL to install xBloom
+and find new builds by refreshing the source:
+
+```text
+https://github.com/Lui35/Enahnced-Xbloom-IOS-App/releases/download/livecontainer-source/apps.json
+```
+
 First launch includes a guided tour, Apple/email account options, and guest access.
 Share a single recipe from its menu and import a copy directly in xBloom—even
 offline. See [onboarding, account setup, and recipe links](docs/onboarding-and-sharing.md).
