@@ -267,6 +267,8 @@ final class GeminiService {
             "user_notes": notes,
         ]
         let brewResult: [String: Any] = [
+            "recipe_dose_grams": brew.recipeSnapshot?.dose ?? original.dose,
+            "weighed_dose_grams": brew.measuredDose as Any? ?? NSNull(),
             "duration_seconds": brew.duration,
             "machine_water_ml": brew.water,
             "scale_yield_grams": brew.coffeeWeight,
@@ -300,6 +302,9 @@ final class GeminiService {
 
         \(Self.professionalV60Brief)
 
+        When weighed_dose_grams is available, consider how a difference from
+        recipe_dose_grams could explain the feedback before changing the recipe.
+        A missing weight means the actual dose is unknown.
         Diagnose the feedback using coffee-extraction principles. Change only parameters
         that plausibly address the reported cup: dose, water, grind, RPM, temperature,
         pour count, pour volumes, flow, pauses, patterns, or agitation. Re-evaluate the

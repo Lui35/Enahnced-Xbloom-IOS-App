@@ -2,14 +2,12 @@ import SwiftUI
 import XBloomCore
 
 /// Grind on its own, without a recipe attached.
-///
-/// Unlike the scale and the brewer, nothing here has been seen in a real
-/// traffic capture: the grinder commands come from the vendor's command table,
-/// but their payload shapes are unverified. Every control therefore reports
-/// whether the machine actually acknowledged it, rather than assuming success.
 struct GrinderView: View {
     @Environment(XBloomBLEClient.self) private var machine
-    @State private var grindSize = 50.0
+    // Follow the machine until the user chooses a target. Movement reports
+    // must never drag the target along with the burrs.
+    @State private var selectedSize: Double?
+    private var grindSize: Double { selectedSize ?? machinePosition ?? 50 }
     @State private var rpm = 80.0
     @State private var status: MachineToolStatus = .idle
     @State private var isWorking = false
@@ -32,7 +30,6 @@ struct GrinderView: View {
                 LazyVStack(spacing: 18) {
                     readout
                     settings
-                    guideCard
                     actions
                     MachineToolStatusCard(status: status)
                     notes
@@ -48,6 +45,7 @@ struct GrinderView: View {
         .toolbarBackground(StudioTheme.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .preferredColorScheme(.dark)
+        .onAppear { selectedSize = nil }
         .onDisappear {
             ticker?.cancel()
             ticker = nil
@@ -126,14 +124,21 @@ struct GrinderView: View {
                 )
                 StudioDialBox(
                     title: "Grind size",
-                    value: $grindSize,
+                    value: Binding(get: { grindSize }, set: { selectedSize = $0 }),
                     range: 1...80,
                     tint: grindTint,
                     caption: band.method,
                     machineValue: machinePosition
                 )
                 .opacity(isBusy ? 0.45 : 1)
-                .allowsHitTesting(!isBusy)
+                .disabled(isBusy || isWorking)
+                .allowsHitTesting(!isBusy && !isWorking)
+
+                if machinePosition == nil && selectedSize == nil {
+                    Text("No grinder reading yet. The slider starts at 50.")
+                        .font(.caption)
+                        .foregroundStyle(StudioTheme.muted)
+                }
 
                 StudioDialBox(
                     title: "Grinder speed",
@@ -144,48 +149,8 @@ struct GrinderView: View {
                     tint: StudioTheme.accent
                 )
                 .opacity(isBusy ? 0.45 : 1)
-                .allowsHitTesting(!isBusy)
-            }
-        }
-    }
-
-    /// The full dial laid out, so the whole range is visible rather than only
-    /// the band the dial happens to be sitting in.
-    private var guideCard: some View {
-        StudioCard {
-            VStack(alignment: .leading, spacing: 11) {
-                StudioSectionTitle(
-                    title: "Grind guide",
-                    detail: "What each part of the dial suits",
-                    icon: "list.bullet"
-                )
-                ForEach(GrindSizeGuide.bands) { guide in
-                    let active = guide.range.contains(size)
-                    HStack(spacing: 12) {
-                        Text("\(guide.range.lowerBound)–\(guide.range.upperBound)")
-                            .font(.caption.weight(.bold).monospacedDigit())
-                            .foregroundStyle(active ? .black : StudioTheme.muted)
-                            .frame(width: 54)
-                            .padding(.vertical, 6)
-                            .background(
-                                active ? AnyShapeStyle(grindTint) : AnyShapeStyle(StudioTheme.raised),
-                                in: Capsule()
-                            )
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(guide.method)
-                                .font(.subheadline.weight(active ? .bold : .semibold))
-                            Text(guide.detail)
-                                .font(.caption2)
-                                .foregroundStyle(StudioTheme.muted)
-                        }
-                        Spacer()
-                        if active {
-                            Image(systemName: "arrow.left")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(grindTint)
-                        }
-                    }
-                }
+                .disabled(isBusy || isWorking)
+                .allowsHitTesting(!isBusy && !isWorking)
             }
         }
     }
@@ -290,6 +255,7 @@ struct GrinderView: View {
     private var grindTint: Color { StudioTheme.crema }
 
     private func start() async {
+        selectedSize = grindSize
         isWorking = true
         defer { isWorking = false }
         do {

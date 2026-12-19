@@ -3,11 +3,6 @@ import XBloomCore
 
 /// Weigh the beans on the machine's own scale before a brew starts.
 ///
-/// The recipe's dose is a target, not a measurement. Coffee does not come out
-/// of the bag in exact grams, so the amount that actually goes in is nearly
-/// always a little off — and that real figure is what the machine should be
-/// told and what the bag should be debited by.
-///
 /// Only offered for recipes that grind. With the grinder off the coffee is
 /// already ground and measured, and the beans never reach the scale.
 struct DoseWeighingView: View {
@@ -44,10 +39,6 @@ struct DoseWeighingView: View {
     /// screen's business.
     private var band: DoseFit { DoseFit(measured: measured, recipe: recipe) }
 
-    /// What the brew will actually run at with the coffee that is really in
-    /// the container.
-    private var projectedRatio: Double { recipe.ratio(atDose: measured) }
-
     private var isOnTarget: Bool { band == .onTarget }
 
     private var tint: Color {
@@ -70,11 +61,7 @@ struct DoseWeighingView: View {
             return "On target"
         case .close:
             let direction = difference < 0 ? "under" : "over"
-            return String(
-                format: "%.1f g \(direction) — fine, the brew will use %.1f g",
-                abs(difference),
-                measured
-            )
+            return String(format: "%.1f g \(direction) the target", abs(difference))
         case .short:
             return String(format: "%.1f g under — a little weaker, still good", -difference)
         case .thin:
@@ -91,20 +78,6 @@ struct DoseWeighingView: View {
         case .onTarget: StudioTheme.mint
         case .thin, .over: StudioTheme.danger
         }
-    }
-
-    /// Shown whenever the dose is not the recipe's, because the number that
-    /// changes is not the dose the user is looking at — it is the strength of
-    /// what comes out.
-    private var ratioNote: String? {
-        guard band != .empty, band != .onTarget, recipe.totalWater > 0, projectedRatio > 0 else {
-            return nil
-        }
-        return String(
-            format: "Brews at 1:%.1f instead of the recipe's 1:%.1f",
-            projectedRatio,
-            recipe.ratio
-        )
     }
 
     var body: some View {
@@ -192,13 +165,6 @@ struct DoseWeighingView: View {
                 .font(.title3.weight(.bold))
                 .foregroundStyle(guidanceColor)
                 .multilineTextAlignment(.center)
-
-            if let ratioNote {
-                Text(ratioNote)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(StudioTheme.muted)
-                    .multilineTextAlignment(.center)
-            }
 
             if let name = recipe.roaster.isEmpty ? nil : recipe.roaster {
                 Text(name)
@@ -312,10 +278,7 @@ struct DoseWeighingView: View {
                     .foregroundStyle(StudioTheme.accent)
                 }
                 Text(
-                    "This exact figure is sent to the machine, saved with the "
-                        + "brew, and taken off your bean bag — not the recipe's "
-                        + "rounded target. Brew short if that is all the bag "
-                        + "has; the ring only says how the cup will change."
+                    "History and bean inventory use this weight. The machine gets the original recipe."
                 )
                 .font(.caption)
                 .foregroundStyle(StudioTheme.muted)
@@ -355,7 +318,7 @@ struct DoseWeighingView: View {
                     checklistRow("The coffee server is on the scale beneath the dripper")
                     checklistRow("There is water in the tank")
                     Text(
-                        "The machine will grind \(String(format: "%.1f", confirmedDose)) g at "
+                        "The machine will use the original recipe at grind "
                             + "size \(recipe.grindSize) · \(GrindSizeGuide.method(for: recipe.grindSize)), "
                             + "then brew."
                     )

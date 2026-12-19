@@ -254,6 +254,7 @@ enum LocalLibrary {
     static func recordCompletedBrew(
         id: UUID = UUID(),
         recipe: Recipe,
+        measuredDose: Double? = nil,
         bean: StoredBean?,
         startedAt: Date,
         telemetry: XBloomTelemetry,
@@ -275,7 +276,7 @@ enum LocalLibrary {
 
         let originalBean = bean?.profile
         let updatedBean = beansWereUsed
-            ? originalBean.map { Brewing.deductDose(recipe.dose, from: $0) }
+            ? originalBean.map { Brewing.deductDose(measuredDose ?? recipe.dose, from: $0) }
             : originalBean
         let debit = (originalBean?.remainingWeightGrams ?? 0) - (updatedBean?.remainingWeightGrams ?? 0)
         let entry = BrewHistoryEntry(
@@ -294,7 +295,8 @@ enum LocalLibrary {
             wasSimulated: wasSimulated,
             outcome: outcome,
             completedSteps: outcome == .completed ? recipe.pours.count : completedSteps,
-            beanDebitGrams: debit
+            beanDebitGrams: debit,
+            measuredDose: measuredDose
         )
         let stored = StoredBrew(entry: entry)
         let originalBeanDate = bean?.updatedAt

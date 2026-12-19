@@ -317,6 +317,8 @@ public struct BrewHistoryEntry: Codable, Equatable, Identifiable, Sendable {
     public var rating: Int?
     public var notes: String
     public var samples: [BrewSample]
+    /// Confirmed dry bean weight in grams, separate from the recipe and cup yield.
+    public var measuredDose: Double?
     public var recipeSnapshot: Recipe?
     public var beanSnapshot: BeanProfile?
     public var feedbackTags: [String]?
@@ -361,7 +363,8 @@ public struct BrewHistoryEntry: Codable, Equatable, Identifiable, Sendable {
         wasSimulated: Bool = false,
         outcome: BrewOutcome? = .completed,
         completedSteps: Int? = nil,
-        beanDebitGrams: Double? = nil
+        beanDebitGrams: Double? = nil,
+        measuredDose: Double? = nil
     ) {
         self.id = id
         self.recipeID = recipeID
@@ -385,5 +388,6 @@ public struct BrewHistoryEntry: Codable, Equatable, Identifiable, Sendable {
         self.outcome = outcome
         self.completedSteps = completedSteps
         self.beanDebitGrams = beanDebitGrams
+        self.measuredDose = measuredDose
     }
 }

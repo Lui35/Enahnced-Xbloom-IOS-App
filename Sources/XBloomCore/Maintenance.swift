@@ -118,7 +118,7 @@ public enum Maintenance {
         let ground = counted.filter { $0.recipeSnapshot?.useGrinder == true }
         return MaintenanceUsage(
             since: since, wasServiced: servicedAt != nil,
-            groundGrams: ground.reduce(0) { $0 + max(0, $1.recipeSnapshot?.dose ?? 0) },
+            groundGrams: ground.reduce(0) { $0 + max(0, $1.measuredDose ?? $1.recipeSnapshot?.dose ?? 0) },
             brews: counted.count, lastGrinderUseAt: ground.map(\.completedAt).max()
         )
     }

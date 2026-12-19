@@ -290,10 +290,16 @@ public enum XBloomProtocol {
                 result.state = .error
             }
         case .deviceSyncInfo:
-            if packet.count > 46 {
+            let payloadEnd = packet.count - 2 // Exclude the CRC.
+            if payloadEnd > 46 {
                 result.waterLevelOK = packet[43] == 1
                 // Reservoir contents, not the amount poured into the dripper.
                 result.tankWaterLevel = Double(packet[46])
+            }
+            // J15 machine info stores the dial plus 30 at payload offset 37.
+            if payloadEnd > 47 {
+                let gear = UInt32(packet[47])
+                if grindSize(atGear: gear) != nil { result.gearPosition = gear }
             }
         default:
             break

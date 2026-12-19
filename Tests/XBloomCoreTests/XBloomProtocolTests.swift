@@ -316,6 +316,26 @@ import Testing
     #expect(XBloomProtocol.pouredMilliliters(fromMicroliters: -1) == nil)
 }
 
+@Test func grinderPositionFromConnectionInfoExcludesInvalidValuesAndCRC() throws {
+    func reading(_ raw: UInt8?) throws -> UInt32? {
+        var payload = Data(count: 37)
+        if let raw { payload.append(raw) }
+        var packet = XBloomProtocol.rawCommand(.recipeStop, payload: payload)
+        packet[3] = 0x49 // 40521 deviceSyncInfo
+        packet[4] = 0x9E
+        let crc = XBloomProtocol.crc16(packet.dropLast(2))
+        packet[packet.count - 2] = UInt8(truncatingIfNeeded: crc)
+        packet[packet.count - 1] = UInt8(crc >> 8)
+        return try XBloomProtocol.parseNotification(packet).gearPosition
+    }
+    #expect(try reading(70).flatMap(XBloomProtocol.grindSize(atGear:)) == 40)
+    #expect(try reading(82).flatMap(XBloomProtocol.grindSize(atGear:)) == 52)
+    #expect(try reading(93).flatMap(XBloomProtocol.grindSize(atGear:)) == 63)
+    #expect(try reading(0) == nil)
+    #expect(try reading(255) == nil)
+    #expect(try reading(nil) == nil)
+}
+
 @Test func machineInfoReportsTankLevelSeparatelyFromPouredWater() throws {
     var payload = Data(repeating: 0, count: 40)
     payload[33] = 1
@@ -809,27 +829,6 @@ import Testing
     // burrs never turn.
     #expect(payload[7] == UInt8(recipe.rpm.rawValue))
     #expect(payload[7] != 0)
-}
-
-@Test func aWeighedDoseReplacesTheRecipeTargetWithoutTouchingTheGrinder() throws {
-    var recipe = RecipeLibrary.defaults[0]
-    recipe.useGrinder = true
-    recipe.dose = 16
-
-    // What DoseWeighingView hands back after the beans are on the scale.
-    var brewed = recipe
-    brewed.dose = 16.1
-
-    #expect(brewed.useGrinder)
-    #expect(brewed.grindSize == recipe.grindSize)
-    #expect(brewed.rpm == recipe.rpm)
-
-    let packets = try XBloomProtocol.brewSequence(for: brewed)
-    #expect(packets.map { UInt16($0[3]) | UInt16($0[4]) << 8 } == [8102, 8104, 8001, 8002])
-
-    // The bag is debited by what was really weighed, not the rounded target.
-    let bean = BeanProfile(name: "Bag", initialWeightGrams: 250, remainingWeightGrams: 100)
-    #expect(Brewing.deductDose(brewed.dose, from: bean).remainingWeightGrams == 83.9)
 }
 
 /// The weighing sheet holds the machine's scale screen open. Leaving it has to

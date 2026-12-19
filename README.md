@@ -43,13 +43,11 @@ offline. See [onboarding, account setup, and recipe links](docs/onboarding-and-s
 
 <img src="docs/screenshots/recipe-detail.png" width="260" align="right" alt="A recipe, pour by pour" />
 
-### It weighs the dose before it commits to it
+### Weigh beans without changing the recipe
 
-The recipe's dose is a target. Coffee does not come out of a bag in exact
-grams, so the app opens the machine's own scale first, follows its live reading,
-and lets you correct it by hand. Confirm the dose before lifting the beans. That figure —
-not the recipe's rounded target — is what the machine is told, what history
-records, and what comes off your bean bag.
+Confirm the weight before lifting the beans. The machine receives the saved
+recipe, including its original dose and ratio. History keeps the measured
+weight separately for inventory and future recipe feedback.
 
 Weighing and loading are separate steps on purpose: the beans have to leave the
 scale and go into the grinder in between. Once confirmed, the dose stays fixed

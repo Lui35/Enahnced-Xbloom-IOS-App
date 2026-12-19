@@ -13,7 +13,7 @@ struct RecipeDetailView: View {
     @State private var errorMessage: String?
     @State private var weighingDose = false
     @State private var shareURL: URL?
-    @State private var pendingBrew: Recipe?
+    @State private var pendingBrew: (recipe: Recipe, measuredDose: Double?)?
     @State private var confirmingWaterTank = false
     @State private var tankChecked = false
 
@@ -100,17 +100,11 @@ struct RecipeDetailView: View {
         .sheet(isPresented: $weighingDose, onDismiss: {
             if let pendingBrew {
                 self.pendingBrew = nil
-                requestBrew(pendingBrew)
+                requestBrew(pendingBrew.recipe, measuredDose: pendingBrew.measuredDose)
             }
         }) {
             DoseWeighingView(recipe: recipe) { measuredDose in
-                // The weighed amount replaces the recipe's target for this brew
-                // only. It is what the machine is told, what history records,
-                // and what comes off the bean bag — the saved recipe keeps its
-                // own dose.
-                var brewed = recipe
-                brewed.dose = measuredDose
-                pendingBrew = brewed
+                pendingBrew = (recipe, measuredDose)
             }
         }
         .sheet(isPresented: $confirmingWaterTank, onDismiss: {
@@ -119,7 +113,10 @@ struct RecipeDetailView: View {
                 tankChecked = false
             }
             guard tankChecked, let pendingBrew else { return }
-            brewSession.present(recipe: pendingBrew, mode: .live, waterTankChecked: true)
+            brewSession.present(
+                recipe: pendingBrew.recipe, mode: .live,
+                measuredDose: pendingBrew.measuredDose, waterTankChecked: true
+            )
         }) {
             WaterTankCheckSheet(
                 continueTitle: "Tank checked — start brew",
@@ -164,13 +161,13 @@ struct RecipeDetailView: View {
         .disabled(machine.isSendingRecipe)
     }
 
-    private func requestBrew(_ recipe: Recipe) {
+    private func requestBrew(_ recipe: Recipe, measuredDose: Double? = nil) {
         if machine.waterTankWarning.needsCheck {
-            pendingBrew = recipe
+            pendingBrew = (recipe, measuredDose)
             tankChecked = false
             confirmingWaterTank = true
         } else {
-            brewSession.present(recipe: recipe, mode: .live)
+            brewSession.present(recipe: recipe, mode: .live, measuredDose: measuredDose)
         }
     }
 

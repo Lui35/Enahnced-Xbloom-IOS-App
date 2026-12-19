@@ -55,6 +55,11 @@ final class XBloomBLEClient: NSObject {
         trafficLog.note(
             "Connection \(connectionState.rawValue) · \(machineName)"
         )
+        if let gear = telemetry.gearPosition, let size = XBloomProtocol.grindSize(atGear: gear) {
+            trafficLog.note("Last reported grinder position · gear \(gear) · size \(size)")
+        } else {
+            trafficLog.note("No grinder position reported since connection")
+        }
     }
 
     func stopTrafficRecording() {
