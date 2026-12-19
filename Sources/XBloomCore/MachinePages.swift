@@ -16,6 +16,17 @@ public struct MachinePages: Equatable, Sendable {
     public var scale: Bool
     /// The grinder screen, opened by `in_grinder_page` for direct grinder control.
     public var grinder: Bool
+    private var scaleReadyAt: ContinuousClock.Instant?
+
+    /// The weighing sheet can close the scale before brew setup sees any open pages.
+    public mutating func recordScaleExit(at now: ContinuousClock.Instant) {
+        scaleReadyAt = now + .seconds(1)
+    }
+
+    public func remainingScaleDelay(at now: ContinuousClock.Instant) -> Duration {
+        guard let scaleReadyAt else { return .zero }
+        return max(.zero, now.duration(to: scaleReadyAt))
+    }
 
     public init(scale: Bool = false, grinder: Bool = false) {
         self.scale = scale

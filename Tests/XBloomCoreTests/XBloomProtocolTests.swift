@@ -853,6 +853,18 @@ import Testing
     #expect(MachinePages().exitsBeforeBrew.isEmpty)
 }
 
+@Test func closedScaleStillSettlesBeforeRecipeSetup() {
+    let now = ContinuousClock.now
+    var pages = MachinePages(scale: true)
+    #expect(pages.remainingScaleDelay(at: now) == .zero)
+    pages.scale = false
+    pages.recordScaleExit(at: now)
+    #expect(pages.exitsBeforeBrew.isEmpty)
+    #expect(pages.remainingScaleDelay(at: now) == .seconds(1))
+    #expect(pages.remainingScaleDelay(at: now + .milliseconds(350)) == .milliseconds(650))
+    #expect(pages.remainingScaleDelay(at: now + .seconds(2)) == .zero)
+}
+
 @Test func aGrindingRecipeNeverSendsAZeroGrinderSpeed() throws {
     var recipe = RecipeLibrary.defaults[0]
     recipe.useGrinder = true

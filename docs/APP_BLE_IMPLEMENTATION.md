@@ -131,6 +131,11 @@ and the weighed figure replaces `recipe.dose` **for that brew only** — the sav
 recipe keeps its own target. That one number is then what goes into `8102`, what
 history records, and what comes off the bean bag.
 
+After writing `8014`, the client waits until at least one second has elapsed
+before sending `8102`. Time spent dismissing the sheet or checking the water
+tank counts toward that second. The [xBloom BLE protocol notes](https://github.com/brAzzi64/xbloom-ble/blob/main/PROTOCOL.md)
+also report `9008` on weight removal, so it is logged without shortening the wait.
+
 ## 5. Before the brew: the grinder screen
 
 `GrinderView` grinds with no recipe behind it. The command set is the vendor's,
