@@ -127,9 +127,9 @@ Nothing is written to the machine in this stage.
 
 **Hand-off.** `handOffToBrew()` awaits `closeScale()` *before* the brew is
 presented ([DoseWeighingView.swift:523](XBloomApp/Views/DoseWeighingView.swift:523)),
-and the weighed figure replaces `recipe.dose` **for that brew only** — the saved
-recipe keeps its own target. That one number is then what goes into `8102`, what
-history records, and what comes off the bean bag.
+and the session stores the confirmed weight in `measuredDose`. The machine
+receives the same recipe packets as a direct start, including the original
+dose in `8102` and the original ratio in `8001`.
 
 After writing `8014`, the client waits until at least one second has elapsed
 before sending `8102`. Time spent dismissing the sheet or checking the water
@@ -365,8 +365,7 @@ signal; the pour index only ever clamps forward.
 | Stop | `40519 brew_flow_stop` | Also what the interlock sends. |
 
 Before any grind or pour, Pause stops the unused program and cancels any
-remaining recipe upload. Resume sends the same recipe and weighed dose again
-in the same session. Once the grinder or a pour starts, Pause and Resume use
+remaining recipe upload. Resume sends the original recipe again in the same session. Once the grinder or a pour starts, Pause and Resume use
 the flow commands above.
 
 Completion, in order of trust:
@@ -403,9 +402,8 @@ linked to (`recipe.beanID`).
 
 What that means in practice:
 
-- The figure deducted is **the dose on the recipe used for this brew**. After
-  the weighing sheet that is the weighed amount, not the recipe's target — the
-  hand-off replaces `dose` on a copy of the recipe before the brew is presented.
+- The bag debit uses the confirmed weight when available and otherwise uses
+  the recipe dose. History keeps both the original recipe and the measurement.
 - Nothing is deducted when a brew is *started*. It happens once, at the point
   the session is recorded.
 - A **stopped** brew still records. It debits the bag only if the grinder
@@ -427,10 +425,6 @@ Three failure modes destroy coffee, and each has a specific guard:
 | A grinding recipe takes the no-grind branch | The whole dose, soaked whole | The interlock stops at the first `watering_phase` with no grinding evidence (§8) |
 | Grinder runs with an empty hopper | Nothing ground; the water would follow | The machine reports `40517` and ends its own program; the app closes the session instead of pretending it can be resumed |
 | A page exit lands inside the recipe upload | The whole dose | Screens are released *before* the first setup command, awaited (§3) |
-
-The weighing flow's own contribution is that the beans are weighed **before**
-they are loaded, and the dose the machine is told is the one that actually went
-in — so a short bag brews a knowingly weaker cup instead of a failed one.
 
 ## 14. Known gaps
 

@@ -549,6 +549,29 @@ which on a grinding recipe comes after pages 30 and 34, i.e. after the grind.
 Three brews in a row are cancelled by the app within 30 ms of the page report.
 This is the interlock defect finding 27 describes, recorded from the outside.
 
+### 31. A weighed size-52 brew with no gear reports
+
+In the 2026-12-19 07:37:48 UTC recording, the app sent scale exit at 98.75 s,
+received its 8014 echo at 99.14 s and saw page 1 at 99.57 s. Setup began at
+99.76 s. The 8001 upload at 101.82 s carried a 40 ml first pour, 80 RPM and
+footer bytes `34 57` (size 52, ratio 8.7). The machine reported grinding from
+106.38 to 137.68 s. Neither 40505 nor 40526 appeared. The user saw size 40
+on the standalone machine screen afterwards.
+
+The 16-byte 8001 reply payload ends in `52` hex (82 decimal). That matches
+52 + 30, but its meaning is unverified. Do not treat it as physical position.
+The [J15 field map](https://github.com/brAzzi64/xbloom-ble/blob/main/PROTOCOL.md)
+places the stored grinder reading at payload offset 37 of 40521. This recording
+began after pairing and contains no 40521. Compare a fresh connection reading
+before and after a brew, keeping the first pour fixed while changing grind size.
+
+### 32. Weighed brew after separating measured and planned doses
+
+The user tested the updated iPhone build on the machine and confirmed that
+grind size changed after weighing. This build keeps the recipe dose and ratio
+unchanged and records the measured dose separately. The test confirms the
+observed result. It does not isolate which field affected the firmware.
+
 ## Still unverified
 
 - Whether the corrected ratio footer is sufficient to make every grinder-on

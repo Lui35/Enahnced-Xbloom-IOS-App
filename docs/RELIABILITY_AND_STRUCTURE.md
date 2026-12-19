@@ -79,7 +79,7 @@ needed to confirm the physical button's notification behavior on this firmware.
 ## Daily brewing shortcuts
 
 - History's **Brew again** and Home's **Review & repeat** use the saved recipe
-  snapshot, including its measured dose and every pour. Library edits do not
+  snapshot, including its planned dose and every pour. Library edits do not
   change it, and no duplicate library recipe is created. A missing or invalid
   snapshot cannot be repeated. Connecting does not automatically start a brew;
   the user reviews the setup and explicitly starts it.

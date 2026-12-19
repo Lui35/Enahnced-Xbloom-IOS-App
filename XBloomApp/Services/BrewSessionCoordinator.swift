@@ -26,6 +26,8 @@ final class BrewSessionCoordinator {
     struct Presentation: Codable, Identifiable, Equatable, Sendable {
         var id: UUID
         var recipe: Recipe
+        /// Session metadata only. The machine always receives the saved recipe.
+        var measuredDose: Double?
         var mode: BrewSessionMode
         var startedAt: Date?
         var weightBaseline: Double?
@@ -75,11 +77,12 @@ final class BrewSessionCoordinator {
         presentation = saved
     }
 
-    func present(recipe: Recipe, mode: BrewSessionMode, waterTankChecked: Bool = false) {
+    func present(recipe: Recipe, mode: BrewSessionMode, measuredDose: Double? = nil, waterTankChecked: Bool = false) {
         self.waterTankChecked = waterTankChecked
         presentation = Presentation(
             id: UUID(),
             recipe: recipe,
+            measuredDose: measuredDose,
             mode: mode,
             startedAt: nil,
             weightBaseline: nil,

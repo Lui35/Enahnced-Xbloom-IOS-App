@@ -14,6 +14,7 @@ struct BrewSessionView: View {
     @Query(sort: \StoredBean.updatedAt, order: .reverse) var storedBeans: [StoredBean]
 
     let recipe: Recipe
+    let measuredDose: Double?
     let onBrewDone: () -> Void
     let mode: BrewSessionMode
     let sessionID: UUID
@@ -86,6 +87,7 @@ struct BrewSessionView: View {
     init(
         recipe: Recipe,
         mode: BrewSessionMode,
+        measuredDose: Double? = nil,
         sessionID: UUID = UUID(),
         resumedAt: Date? = nil,
         restoredWeightBaseline: Double? = nil,
@@ -101,6 +103,7 @@ struct BrewSessionView: View {
         onBrewDone: @escaping () -> Void
     ) {
         self.recipe = recipe
+        self.measuredDose = measuredDose
         self.onBrewDone = onBrewDone
         self.mode = mode
         self.sessionID = sessionID

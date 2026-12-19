@@ -484,6 +484,9 @@ struct BrewHistoryDetailView: View {
                 }
                 contextRow("Cup", value: "\(recipe.servings ?? 1) cup\(recipe.servings == 1 ? "" : "s") · \(styleTitle(recipe.brewStyle))", icon: recipe.brewStyle == .iced ? "snowflake" : "flame.fill")
                 contextRow("Recipe", value: "\(String(format: "%.1f", recipe.dose)) g · \(recipe.totalWater) ml · 1:\(String(format: "%.1f", recipe.ratio))", icon: "cup.and.saucer.fill")
+                if let measured = entry?.measuredDose {
+                    contextRow("Weighed dose", value: String(format: "%.1f g (%+.1f g)", measured, measured - recipe.dose), icon: StudioSymbol.weight)
+                }
                 contextRow("Grinder", value: recipe.useGrinder ? "\(recipe.grindSize) · \(recipe.rpm.rawValue) RPM" : "Off", icon: "circle.grid.cross.fill")
                 contextRow("Pours", value: "\(recipe.pours.count) saved steps", icon: "drop.degreesign.fill")
 

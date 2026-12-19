@@ -32,6 +32,43 @@ struct LibraryPersistenceTests {
         #expect(!session.waterTankChecked)
     }
 
+    @Test(arguments: [16.1, 17.2])
+    func weighingOnlyChangesBrewRecordsAndInventory(measured: Double) throws {
+        let suite = "weighed-dose-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let session = BrewSessionCoordinator(defaults: defaults)
+        var recipe = RecipeLibrary.defaults[0]
+        recipe.dose = 16
+        recipe.grindSize = 52
+        recipe.useGrinder = true
+        let direct = try XBloomProtocol.brewSequence(for: recipe)
+        session.present(recipe: recipe, mode: .live, measuredDose: measured, waterTankChecked: true)
+        let data = try JSONEncoder().encode(#require(session.presentation))
+        let restored = try JSONDecoder().decode(BrewSessionCoordinator.Presentation.self, from: data)
+        #expect(try XBloomProtocol.brewSequence(for: restored.recipe) == direct)
+        #expect(restored.measuredDose == measured)
+
+        let container = try testContainer()
+        let context = container.mainContext
+        let bean = StoredBean(profile: BeanProfile(name: "Bag", initialWeightGrams: 100, remainingWeightGrams: 100))
+        context.insert(bean)
+        try LocalLibrary.recordCompletedBrew(
+            recipe: restored.recipe, measuredDose: restored.measuredDose, bean: bean,
+            startedAt: Date(), telemetry: XBloomTelemetry(), samples: [], beansWereUsed: true, in: context
+        )
+        let stored = try #require(context.fetch(FetchDescriptor<StoredBrew>()).first)
+        let entry = try #require(stored.entry)
+        #expect(entry.recipeSnapshot?.dose == 16)
+        #expect(entry.measuredDose == measured)
+        #expect(bean.remainingWeightGrams == 100 - measured)
+        try LocalLibrary.delete(brew: stored, in: context)
+        #expect(bean.remainingWeightGrams == 100)
+        session.dismiss()
+        session.present(recipe: recipe, mode: .live)
+        #expect(session.presentation?.measuredDose == nil)
+    }
+
     @Test func failedRecipeInsertCanBeRetriedWithoutLeavingAPhantomRecord() throws {
         struct SaveFailure: Error {}
         let container = try testContainer()

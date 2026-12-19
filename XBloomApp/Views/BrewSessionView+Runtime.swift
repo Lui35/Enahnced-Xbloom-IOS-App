@@ -488,6 +488,7 @@ extension BrewSessionView {
             try LocalLibrary.recordCompletedBrew(
                 id: sessionID,
                 recipe: recipe,
+                measuredDose: measuredDose,
                 bean: bean,
                 startedAt: startedAt,
                 telemetry: sessionTelemetry,

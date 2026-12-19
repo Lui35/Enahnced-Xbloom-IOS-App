@@ -109,6 +109,7 @@ struct RootView: View {
                 BrewSessionView(
                     recipe: presentation.recipe,
                     mode: presentation.mode,
+                    measuredDose: presentation.measuredDose,
                     sessionID: presentation.id,
                     resumedAt: presentation.startedAt,
                     restoredWeightBaseline: presentation.weightBaseline,
