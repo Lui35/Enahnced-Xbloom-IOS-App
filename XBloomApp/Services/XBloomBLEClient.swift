@@ -203,12 +203,12 @@ final class XBloomBLEClient: NSObject {
         grinderInterlock = nil
         trafficLog.note(
             "Brew start · \(recipe.name) · grinder \(recipe.useGrinder ? "on" : "off") · "
-                + "\(recipe.pours.count) pours · \(recipe.totalWater) ml · dose \(recipe.dose) g · "
+                + "size \(recipe.grindSize) · \(recipe.pours.count) pours · \(recipe.totalWater) ml · dose \(recipe.dose) g · "
                 + "ratio 1:\(String(format: "%.1f", recipe.ratio)) · footer \(XBloomProtocol.recipeRatioByte(for: recipe))"
         )
         isSendingRecipe = true
         defer { isSendingRecipe = false }
-        await releaseOpenPages()
+        try await releaseOpenPages()
         let packetCountBeforeBrew = receivedPacketCount
         var executeSentAt = Date.distantPast
 
@@ -340,19 +340,29 @@ final class XBloomBLEClient: NSObject {
     /// The screens are opened from views that release them in `onDisappear`,
     /// which is unordered with respect to a brew starting: the exit landed
     /// between the brew's own setup commands, and a recipe sent to grind
-    /// poured without grinding. Doing it here, awaited, is the only way the
-    /// machine is guaranteed to be off the scale before `8102` arrives.
-    private func releaseOpenPages() async {
+    /// poured without grinding. A 9008 event can also indicate weight removal,
+    /// so keep the settling interval even when that event arrives.
+    private func releaseOpenPages() async throws {
+        let delay = openPages.remainingScaleDelay(at: .now)
+        if delay > .zero {
+            trafficLog.note("Waiting for scale exit before brew setup")
+            try await Task.sleep(for: delay)
+        }
         guard !openPages.isEmpty else { return }
         let exits = openPages.exitsBeforeBrew
-        openPages = MachinePages()
         trafficLog.note("Releasing machine screens before the recipe")
         for exit in exits {
-            guard !Task.isCancelled else { return }
-            try? await write(XBloomProtocol.command(exit))
+            try Task.checkCancellation()
+            try await write(XBloomProtocol.command(exit))
+            if exit == .outScalePage {
+                openPages.scale = false
+                openPages.recordScaleExit(at: .now)
+            } else if exit == .outGrinderPage {
+                openPages.grinder = false
+            }
             // Screen transitions need the same full settling interval as recipe
             // setup. Missing an exit echo must never cancel a requested brew.
-            try? await Task.sleep(for: .seconds(1))
+            try await Task.sleep(for: .seconds(1))
         }
     }
 
@@ -375,8 +385,14 @@ final class XBloomBLEClient: NSObject {
     func closeScale() async {
         guard openPages.scale else { return }
         openPages.scale = false
-        trafficLog.note("Scale closed")
-        _ = try? await send(.outScalePage, awaitingAcknowledgement: false)
+        do {
+            try await send(.outScalePage, awaitingAcknowledgement: false)
+            openPages.recordScaleExit(at: .now)
+            trafficLog.note("Scale exit sent")
+        } catch {
+            if isConnected { openPages.scale = true }
+            trafficLog.note("Scale exit failed: \(error.localizedDescription)")
+        }
     }
 
     /// Opens the grinder screen and applies a size and speed.
@@ -649,6 +665,12 @@ final class XBloomBLEClient: NSObject {
 
     private func describe(_ update: XBloomTelemetry) -> String {
         var parts: [String] = []
+        if update.lastCommand == XBloomNotification.deviceOutScale.rawValue {
+            parts.append("Scale out (9008)")
+        }
+        if let gear = update.gearPosition, let size = XBloomProtocol.grindSize(atGear: gear) {
+            parts.append("gear=\(gear) size=\(size)")
+        }
         if let value = update.weight { parts.append(String(format: "weight=%.1fg", value)) }
         if let value = update.temperature { parts.append(String(format: "temp=%.1fC", value)) }
         if let value = update.waterVolume { parts.append(String(format: "water=%.1fml", value)) }
